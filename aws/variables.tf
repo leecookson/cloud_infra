@@ -23,5 +23,13 @@ variable "default_tags" {
 variable "circleci_deploy_role_name" {
   type    = string
   default = "circle_ci_deploy"
+}
 
+variable "circleci_deploy_project_ids" {
+  type = list(string)
+  default = [
+    "00000000-0000-0000-0000-000000000000",
+    "00000000-0000-0000-0000-000000000000",
+    "00000000-0000-0000-0000-000000000000"
+  ]
 }
