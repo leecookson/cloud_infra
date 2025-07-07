@@ -21,8 +21,8 @@ variables:
   AWS_DEPLOY_ROLE: "arn:aws:iam::000000000000:role/gitlab-oidc-provider-aws"
   AWS_CLI_INT_SESSION_DURATION: 3600
   # AZURE IAM Configuration
-  AZURE_CLIENT_ID: "f0c3b1d2-4e56-4b7c-8d2f-1e2a3b4c5d6e"
-  AZURE_TENANT_ID: "b1c2d34e5-6f7g-8h9i-0j1k2l3m4n5o"
+  AZURE_CLIENT_ID: "00000000-0000-0000-0000-000000000000"
+  AZURE_TENANT_ID: "00000000-0000-0000-0000-000000000000"
   # Google Cloud IAM Configuration
   GOOGLE_COMPUTE_REGION: "us-east1"
   GOOGLE_PROJECT_ID: "cookson-pro-gcp"
