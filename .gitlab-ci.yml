@@ -31,7 +31,8 @@ variables:
   # Google Cloud IAM Configuration
   GOOGLE_COMPUTE_REGION: "us-east4-c"
   GOOGLE_PROJECT_ID: "cookson-pro-gcp"
-  GOOGLE_PROVIDER_AUDIENCE: "/projects/000000000000/locations/global/workloadIdentityPools/gitlab-com/providers/gitlab-com-oidc"
+
+  GOOGLE_PROVIDER_AUDIENCE: "//iam.googleapis.com/projects/000000000000/locations/global/workloadIdentityPools/gitlab-com/providers/gitlab-com-oidc"
   GOOGLE_PROJECT_NUMBER: "000000000000"
   OIDC_SERVICE_ACCOUNT_EMAIL: "gitlab-pipeline@example.iam.gserviceaccount.com"
   OIDC_WIP_PROVIDER_ID: "gitlab-com-oidc"
