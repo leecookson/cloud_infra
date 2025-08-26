@@ -33,3 +33,7 @@ variable "circleci_deploy_project_ids" {
     "00000000-0000-0000-0000-000000000000"
   ]
 }
+
+variable "aws_iam_identity_center_arn" {
+  type = string
+}
