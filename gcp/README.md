@@ -1,12 +1,32 @@
 # GCP Cloud Infrastructure
 
-## Install GCloud
+Holds the project definition, API enablement and the public DNS zone for `gcp.cookson.pro`, delegated
+by NS record from the Route 53 root zone in [`../aws/dns.tf`](../aws/dns.tf).
+
+## Install gcloud
 
 https://cloud.google.com/sdk/docs/install
 
-terraform provider will detect the installed `gcloud` CLI and use it to retrieve credentials.
-You will login to the CLI with `gcloud auth application-default login`
+## Authentication
+
+Local deploys use web-based login, so no static credentials are stored:
+
+```sh
+gcloud auth application-default login
+```
+
+The terraform provider detects the installed `gcloud` CLI and uses it to retrieve credentials.
 
 ## General Usage
 
-As with the other platforms, core DNS zone config and OIDC are configured here. Additionally, since GCP requires specific API's to be enabled manually before they are used, the [`projects.tf`](./projects.tf) file does this automatically.
+GCP requires specific APIs to be enabled before they can be used, so
+[`projects.tf`](./projects.tf) manages that list declaratively via `gcp_service_list`.
+
+## Configuration
+
+`billing_account_id` is read from `secrets.auto.tfvars`, which is gitignored. Copy the example and
+fill it in:
+
+```sh
+cp secrets.auto.tfvars.example secrets.auto.tfvars
+```

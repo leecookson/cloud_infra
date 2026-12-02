@@ -1,12 +1,8 @@
 data "aws_caller_identity" "current" {}
 
-# For local use, to allow a static credential user to deploy Terraform
-resource "aws_iam_user" "terraform" {
-  name = "terraform"
-  tags = var.default_tags
-}
-
-# Core terraform permissions
+# Core terraform permissions, attached to the GitHub Actions OIDC role.
+# Local deploys do not use this policy: they authenticate through AWS SSO
+# (profiles "s3-backend" and "oidc-profile", role AdministratorAccess).
 resource "aws_iam_policy" "terraform" {
   name = "TerraformDeploy"
 
@@ -43,36 +39,6 @@ resource "aws_iam_policy" "terraform" {
   })
 }
 
-#attach the terraform permissions policy to the user
-resource "aws_iam_user_policy_attachment" "terraform" {
-  user       = aws_iam_user.terraform.name
-  policy_arn = aws_iam_policy.terraform.arn
-}
-
-# to allow a role-based deployment for local deployment
-resource "aws_iam_role" "TerraformDeploy" {
-  name = "TerraformDeploy"
-  assume_role_policy = jsonencode({
-    "Version" : "2012-10-17",
-    "Statement" : [
-      {
-        "Effect" : "Allow",
-        "Principal" : {
-          "AWS" : "${aws_iam_user.terraform.arn}"
-        },
-        "Action" : "sts:AssumeRole"
-      }
-    ]
-  })
-}
-
-resource "aws_iam_role_policy_attachment" "TerraformDeploy" {
-  role       = aws_iam_role.TerraformDeploy.name
-  policy_arn = aws_iam_policy.terraform.arn
-}
-
-data "aws_ssoadmin_instances" "all" {}
-
 resource "aws_iam_policy" "s3_backend" {
   name = "TerraformS3Backend"
 
@@ -108,6 +74,9 @@ resource "aws_iam_policy" "s3_backend" {
     ]
   })
 }
+
+# Grants state-backend access to CI only. Local deploys reach the bucket directly
+# through their SSO role and do not assume this one.
 resource "aws_iam_role" "s3_backend" {
   name = "s3_backend"
 
@@ -117,58 +86,14 @@ resource "aws_iam_role" "s3_backend" {
       {
         "Effect" : "Allow",
         "Principal" : {
-          "Federated" : "${module.circleci-oidc-provider.oidc_provider_arn}"
-        },
-        "Action" : "sts:AssumeRoleWithWebIdentity",
-        "Condition" : {
-          "StringLike" : {
-            "oidc.circleci.com/org/${var.circleci_org_uuid}:sub" : "org/${var.circleci_org_uuid}/project/*/user/*"
-          }
-        }
-      },
-      {
-        "Effect" : "Allow",
-        "Principal" : {
-          "Federated" : "${module.gitlab-oidc-provider.oidc_provider_arn}"
-        },
-        "Action" : "sts:AssumeRoleWithWebIdentity",
-        "Condition" : {
-          "StringLike" : {
-            "gitlab.com:sub" : [
-              "project_path:leecookson-group/*"
-            ]
-          }
-        }
-      },
-      {
-        "Effect" : "Allow",
-        "Principal" : {
-          "AWS" : "${aws_iam_user.terraform.arn}"
-        },
-        "Action" : "sts:AssumeRole"
-      },
-      {
-        "Effect" : "Allow",
-        "Principal" : {
           "Federated" : "${module.github-oidc-provider.oidc_provider_arn}"
         },
         "Action" : "sts:AssumeRoleWithWebIdentity",
         "Condition" : {
           "StringLike" : {
-            "token.actions.githubusercontent.com:sub" : "repo:leecookson/*:ref:refs/heads/main"
-          }
-        }
-      },
-      {
-        "Effect" : "Allow",
-        "Principal" : {
-          # The OIDC provider for AWS SSO/Identity Center.
-          "Federated" : "arn:aws:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/sso.us-east-1.amazonaws.com/d-0000000000"
-        },
-        "Action" : "sts:AssumeRoleWithWebIdentity",
-        "Condition" : {
-          "StringEquals" : {
-            "sso.us-east-1.amazonaws.com/d-0000000000:sub" : "repo:leecookson/*"
+            "token.actions.githubusercontent.com:sub" : [
+              for repo in var.github_deploy_repositories : "repo:${repo}"
+            ]
           }
         }
       }
@@ -179,8 +104,4 @@ resource "aws_iam_role" "s3_backend" {
 resource "aws_iam_role_policy_attachment" "s3_backend" {
   role       = aws_iam_role.s3_backend.name
   policy_arn = aws_iam_policy.s3_backend.arn
-}
-
-output "TerraformDeployRoleArn" {
-  value = aws_iam_role.TerraformDeploy.arn
 }

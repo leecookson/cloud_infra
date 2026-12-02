@@ -2,7 +2,7 @@
 
 resource "google_project" "cookson_pro" {
   name            = "GCP Cookson-pro"
-  project_id      = "cookson-pro-gcp"
+  project_id      = var.project_id
   billing_account = var.billing_account_id
 }
 

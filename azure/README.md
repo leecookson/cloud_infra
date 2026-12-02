@@ -1,5 +1,28 @@
-# Install Azure CLI
+# Azure Cloud Infrastructure
 
-https://learn.microsoft.com/en-us/cli/azure/install-azure-cli?view=azure-cli-latest
+Holds the public DNS zone for `az.cookson.pro`, delegated by NS record from the Route 53 root zone in
+[`../aws/dns.tf`](../aws/dns.tf).
 
-For Azure I added a 1Password wrapper that retrieves static creds and injects them on each call to `az`
+## Install Azure CLI
+
+https://learn.microsoft.com/en-us/cli/azure/install-azure-cli
+
+## Authentication
+
+Local deploys use web-based login, so no static credentials are stored:
+
+```sh
+az login
+```
+
+The terraform provider picks up the resulting CLI session. `tf-scripts` reads the active subscription
+and tenant from `az account list` at plan time.
+
+## Configuration
+
+`azure_subscription_id` is read from `secrets.auto.tfvars`, which is gitignored. Copy the example and
+fill in the subscription:
+
+```sh
+cp secrets.auto.tfvars.example secrets.auto.tfvars
+```

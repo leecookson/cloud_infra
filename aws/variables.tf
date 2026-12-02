@@ -8,10 +8,6 @@ variable "terraform_backend_dynamo_table_name" {
   default = "cookson-pro-tf-backend"
 }
 
-variable "circleci_org_uuid" {
-  type = string
-}
-
 variable "default_tags" {
   type = map(any)
   default = {
@@ -20,20 +16,15 @@ variable "default_tags" {
   }
 }
 
-variable "circleci_deploy_role_name" {
-  type    = string
-  default = "circle_ci_deploy"
-}
-
-variable "circleci_deploy_project_ids" {
-  type = list(string)
+variable "github_deploy_repositories" {
+  description = <<-EOT
+    Repositories allowed to assume the deploy roles, in GitHub's OIDC subject
+    format. A value containing a colon is used verbatim after the "repo:"
+    prefix, so pinning a ref here restricts the trust to that branch.
+  EOT
+  type        = list(string)
   default = [
-    "00000000-0000-0000-0000-000000000000",
-    "00000000-0000-0000-0000-000000000000",
-    "00000000-0000-0000-0000-000000000000"
+    "leecookson/cloud_infra:ref:refs/heads/main",
+    "leecookson/site_infra:ref:refs/heads/main",
   ]
-}
-
-variable "aws_iam_identity_center_arn" {
-  type = string
 }

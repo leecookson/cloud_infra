@@ -1,41 +1,60 @@
-## Triple-Platform Cloud Infrastruture
+## Triple-Platform Cloud Infrastructure
 
-Uses the repo [TF-Scripts](https://github.com/leecookson/tf-scripts) to perform the terraform init, backend setup and specific operations like plan, apply, destroy, state and import
+Terraform for the account-level foundations of three clouds — AWS, Azure and GCP — kept in one
+repository so the shared DNS hierarchy and the CI trust model stay consistent across them.
 
-## Overall Auth Model
+Uses [TF-Scripts](https://github.com/leecookson/tf-scripts) for terraform init, backend setup and the
+plan/apply/destroy/state/import operations. Each top-level folder is an independent terraform root
+with its own state:
 
-Goal: Support a simple local development model, while also enforcing secure CI/CD platform deployments.
+| Folder  | Contents |
+| ------- | -------- |
+| `aws/`  | Route 53 root zone and subdomain delegations, email (DKIM/SPF) records, S3 + DynamoDB state backend, GitHub Actions OIDC trust |
+| `azure/`| Public DNS zone for the `az.` subdomain |
+| `gcp/`  | Project and API enablement, public DNS zone for the `gcp.` subdomain |
 
-- Local Dev: use "secured" static credentials or native web-based auth for testing deployments locally
+## Auth Model
 
-  - AWS: Use a 1Password plugin with static credentials
-  - Azure: Use web-based auth, depending on secure web authentication using MFA and/or passkeys
-  - GCP: Use web-based auth, similar to azure
+The goal is a simple local workflow without long-lived credentials anywhere.
 
-- For CI/CD (Initially only CircleCI) - see each `oidc.tf` file
-  - AWS: Supports wildcard subjet matching, so one IAM federated credential is needed, and a module that abstracts this to only the circleCI orgID is used.
-  - Azure: This one is tricky since the federated credential doesn't support pattern-matching on the subject yet, so have to deploy one OIDC connection per CircleCI Project, and all Project IDs have to be manually configured in the terraform configuration.
-  - GCP: Similar to AWS, GCP supports a wildcard, and a terraform module abstracts this.
+**Local development** uses native web-based authentication, so no static keys are stored on disk:
+
+- AWS: IAM Identity Center (SSO) via `aws sso login`
+- Azure: `az login`, backed by MFA and passkeys
+- GCP: `gcloud auth application-default login`
+
+**CI/CD** uses GitHub Actions with OIDC federation — short-lived tokens exchanged for a cloud role, no
+stored secrets. Trust is scoped to the specific repositories that deploy, pinned to the default
+branch, so a topic branch or pull request cannot assume a deploy role. See `aws/oidc.tf` and the
+`github_deploy_repositories` variable.
+
+DNS is rooted in Route 53. The `az.` and `gcp.` subdomains are delegated by NS record to Azure DNS and
+Cloud DNS respectively, which is why the nameserver lists appear in `aws/dns.tf`.
 
 ## Core Cloud Infrastructure Resources
 
-Mainly the root DNS zone setup is located here, as well as any global resources like an email DNS setup.
+The root DNS zone setup lives here, along with global resources such as the email DNS records. Core
+networking belongs here too. The philosophy is to keep critical account-level needs in this
+repository; for a stable account it should change rarely. Workload resources belong in their own
+repositories and consume these foundations.
 
-If there are core networking needs, they should go here. The philosophy is to keep critical account needs here, and for a stable project, this will change rarely.
+## Configuration
 
-## Environment Variables Required
+Each root reads `terraform.tfvars` for values that are safe to publish. Values that should not appear
+in a public repository — billing account IDs, subscription IDs — go in a gitignored
+`secrets.auto.tfvars`, which terraform auto-loads. Copy the example and fill it in:
 
-- AWS_S3_BACKEND_ROLE <role-name>
-- AWS_DEPLOY_ROLE <arn>
-- AWS_CLI_INT_SESSION_DURATION: <seconds>
+```sh
+cp azure/secrets.auto.tfvars.example azure/secrets.auto.tfvars
+cp gcp/secrets.auto.tfvars.example   gcp/secrets.auto.tfvars
+```
 
-- AZURE_CLIENT_ID <guid>
-- AZURE_TENANT_ID <guid>
-- AZURE_SUBSCRIPTION_ID <guid>
+## Usage
 
-- GOOGLE_COMPUTE_REGION
-- GOOGLE_PROJECT_ID <project-name>
-- GOOGLE_PROJECT_NUMBER <project-number>
-- OIDC_SERVICE_ACCOUNT_EMAIL
-- OIDC_WIP_PROVIDER_ID <provider-name>
-- OIDC_WIP_ID <pool-name>
+```sh
+tfplan aws          # plan a root
+tfapply aws         # plan, then apply
+tfplan azure        # likewise for azure/ and gcp/
+```
+
+Human-readable output is written to `<folder>/work/plan.txt` and `<folder>/work/apply.txt`.

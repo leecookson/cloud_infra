@@ -4,3 +4,12 @@
 
 # temp work folder used for plan/apply/destroy/import/state
 work
+
+# terraform state may embed resource attributes and secrets
+*.tfstate
+*.tfstate.*
+
+# real variable values; *.auto.tfvars.example holds the committed placeholders
+*.auto.tfvars
+
+.DS_Store

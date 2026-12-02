@@ -9,6 +9,6 @@ terraform {
 
 provider "google" {
   region  = "us-east4-c"
-  project = "cookson-pro-gcp"
+  project = var.project_id
 }
 
