@@ -128,3 +128,22 @@ resource "aws_budgets_budget" "project" {
 
   depends_on = [aws_sns_topic_policy.owner, aws_ce_cost_allocation_tag.project]
 }
+
+# Billing alarm on the month-to-date estimate, created in the console before the budgets above and
+# kept as a second, independent signal: it fires on actual charges as soon as they cross the line,
+# while the budgets also warn on forecast. The threshold tracks the account budget.
+resource "aws_cloudwatch_metric_alarm" "spend" {
+  alarm_name  = "Spend"
+  namespace   = "AWS/Billing"
+  metric_name = "EstimatedCharges"
+  dimensions  = { Currency = "USD" }
+
+  statistic           = "Maximum"
+  period              = 21600
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = var.account_monthly_budget_usd
+
+  alarm_actions = [aws_sns_topic.owner.arn]
+  tags          = var.default_tags
+}
