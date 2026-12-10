@@ -7,6 +7,11 @@
 # Deliberately private-only: no internet gateway, no NAT. Clients reach the database through the
 # RDS Data API, which needs no network path into the VPC. The only egress is to S3 through a free
 # gateway endpoint, used by aws_s3.table_import_from_s3 for bulk loads.
+#
+# Applied locally only, with the SSO AdministratorAccess role. This repo is the account's bootstrap
+# layer, and TerraformDeploy (iam.tf) deliberately denies VPC, subnet and route-table lifecycle
+# actions so that no CI role can build or tear down networking. Replacing or repairing these
+# resources is therefore an administrator action by design, not a CI gap to close.
 
 locals {
   data_vpc_name = "data-private"
