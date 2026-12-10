@@ -16,6 +16,24 @@ variable "default_tags" {
   }
 }
 
+variable "account_monthly_budget_usd" {
+  description = "Monthly spend for the whole account above which budget alerts fire."
+  type        = number
+  default     = 30
+}
+
+variable "project_monthly_budgets_usd" {
+  description = <<-EOT
+    Monthly budgets per project, keyed by the value of the Project cost allocation tag.
+    Only spend on resources carrying that tag is counted, and only from the day the tag
+    was activated.
+  EOT
+  type        = map(number)
+  default = {
+    "stfc-mcp" = 10
+  }
+}
+
 variable "github_deploy_repositories" {
   description = <<-EOT
     Repositories allowed to assume the deploy roles, in GitHub's OIDC subject
